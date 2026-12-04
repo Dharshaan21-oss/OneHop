@@ -1,0 +1,9 @@
+@tailwind base; @tailwind components; @tailwind utilities;
+body { @apply bg-brand-50 text-ink antialiased; font-family: 'Segoe UI', system-ui, sans-serif; }
+@layer components {
+  .card { @apply bg-white rounded-2xl border border-line shadow-card; }
+  .btn { @apply inline-flex items-center justify-center gap-2 h-10 px-4 rounded-xl text-sm font-medium transition-colors; }
+  .btn-primary { @apply btn bg-brand-500 text-white hover:bg-brand-900; }
+  .btn-ghost { @apply btn bg-white border border-line text-ink hover:bg-brand-50; }
+  .input { @apply h-10 w-full rounded-xl border border-line bg-white px-3 text-sm outline-none focus:border-brand-400 focus:ring-2 focus:ring-brand-100; }
+}
