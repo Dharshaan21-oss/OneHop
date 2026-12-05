@@ -1,0 +1,28 @@
+
+services:
+  postgres:
+    image: postgres:17
+    container_name: onehop-postgres
+    restart: unless-stopped
+
+    env_file:
+      - .env
+
+    environment:
+      POSTGRES_DB: onehop_db
+      POSTGRES_USER: onehop_user
+
+    ports:
+      - "5432:5432"
+
+    volumes:
+      - onehop_postgres_data:/var/lib/postgresql/data
+
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U onehop_user -d onehop_db"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+volumes:
+  onehop_postgres_data:
