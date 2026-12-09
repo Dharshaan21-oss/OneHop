@@ -2,7 +2,7 @@
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
 import clsx from 'clsx'
-import { LayoutDashboard, Compass, Sparkles, Briefcase, Heart, Bell, User, Wallet } from 'lucide-react'
+import { LayoutDashboard, Compass, Sparkles, Briefcase, Heart, Bell, User } from 'lucide-react'
 import { useApp } from '@/providers/AppProvider'
 import { Logo } from '@/components/ui/Logo'
 const nav = [
@@ -10,8 +10,7 @@ const nav = [
   { href: '/explore', label: 'Explore', icon: Compass },
   { href: '/recommendations', label: 'Recommendations', icon: Sparkles },
   { href: '/trips', label: 'My Trips', icon: Briefcase },
-  { href: '/trips/goa-summer/expenses', label: 'Expenses', icon: Wallet },
-  { href: '/saved', label: 'Saved Places', icon: Heart },
+    { href: '/saved', label: 'Saved Places', icon: Heart },
   { href: '/notifications', label: 'Notifications', icon: Bell },
   { href: '/profile', label: 'Profile', icon: User },
 ]
@@ -23,7 +22,7 @@ export function Sidebar() {
       <nav className="flex flex-col gap-1">
         {nav.map(({ href, label, icon: I }) => (
           <Link key={href} href={href} className={clsx('flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium transition-colors',
-            path === href ? 'bg-brand-100 text-brand-900' : 'text-muted hover:bg-brand-50 hover:text-ink')}>
+            (path === href || (href !== '/dashboard' && path.startsWith(href + '/'))) ? 'bg-brand-100 text-brand-900' : 'text-muted hover:bg-brand-50 hover:text-ink')}>
             <I size={18} /> {label}{label === 'Notifications' && unread > 0 && <span className="ml-auto rounded-full bg-brand-500 px-2 text-xs text-white">{unread}</span>}
           </Link>
         ))}

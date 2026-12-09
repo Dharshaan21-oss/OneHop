@@ -1,34 +1,30 @@
 'use client'
-import { useEffect, useMemo, useState } from 'react'
-import { useParams } from 'next/navigation'
-import { Plus, Trash2, HandCoins, X } from 'lucide-react'
-import { useApp } from '@/providers/AppProvider'
+import { useMemo, useState } from 'react'
+import { Pencil, Plus, Trash2, HandCoins, X } from 'lucide-react'
+import { TripHeader, NoTrip, Loading } from '@/components/trips/TripTabs'
+import { useTrip } from '@/hooks/useTrip'
+import { addExpense, deleteExpense, updateExpense } from '@/services/trip.service'
 import { balances, settle, inr } from '@/lib/expenses'
-import type { Expense, Trip } from '@/types'
+import type { Expense, Member } from '@/types'
 const CATS = ['Food', 'Accommodation', 'Transport', 'Activities', 'Shopping', 'Other']
-const ME = 'u1'
 export default function Expenses() {
-  const { tripId } = useParams<{ tripId: string }>()
-  const { trips, updateTrip } = useApp()
-  const trip = trips.find(t => t.id === tripId) ?? null
+  const { trip, loading, user, canEdit, mutate } = useTrip()
+  const [filter, setFilter] = useState('All'); const [open, setOpen] = useState<Expense | 'new' | null>(null); const [showSettle, setShowSettle] = useState(false)
+  const people = useMemo(() => (trip?.members ?? []).filter(m => m.status === 'Accepted'), [trip])
   const list = trip?.expenses ?? []
-  const setList = (fn: (l: Expense[]) => Expense[]) => { if (trip) updateTrip(trip.id, t => ({ ...t, expenses: fn(t.expenses) })) }
-  const [filter, setFilter] = useState('All'); const [open, setOpen] = useState(false); const [showSettle, setShowSettle] = useState(false)
-  const bal = useMemo(() => trip ? balances(trip.members, list) : [], [trip, list])
-  if (!trip) return <p className="text-muted">Loading trip…</p>
-  const name = (id: string) => trip.members.find(m => m.id === id)?.name ?? id
+  const bal = useMemo(() => balances(people, list), [people, list])
+  if (loading && !trip?.members.length) return <Loading />
+  if (!trip) return <NoTrip />
+  const name = (id: string) => people.find(m => m.id === id)?.name ?? 'Former member'
   const total = list.reduce((s, e) => s + e.amount, 0)
-  const me = bal.find(b => b.id === ME)!
+  const me = bal.find(b => b.id === user?.id) ?? { paid: 0, share: 0, net: 0 }
   const shown = list.filter(e => filter === 'All' || e.category === filter)
-  const cards = [['Total expenses', inr(total)], ['Your contribution', inr(me.paid)], ['Your share', inr(me.share)],
-    [me.net >= 0 ? 'Others owe you' : 'You owe', inr(Math.abs(me.net))]]
+  const cards = [['Total expenses', inr(total)], ['Your contribution', inr(me.paid)], ['Your share', inr(me.share)], [me.net >= 0 ? 'Others owe you' : 'You owe', inr(Math.abs(me.net))]]
   return (
     <div className="space-y-6">
-      <div className="flex items-center justify-between">
-        <div><h1 className="text-2xl font-bold">{trip.name} · Expenses</h1><p className="text-muted">{inr(total)} spent by {trip.members.length} travellers</p></div>
-        <div className="flex gap-2"><button className="btn-ghost" onClick={() => setShowSettle(s => !s)}><HandCoins size={16} />Settle Up</button>
-          <button className="btn-primary" onClick={() => setOpen(true)}><Plus size={16} />Add Expense</button></div>
-      </div>
+      <TripHeader trip={trip} active="Expenses"><div className="flex gap-2"><button className="btn-ghost" onClick={() => setShowSettle(s => !s)}><HandCoins size={16} />Settle Up</button>
+        {canEdit && <button className="btn-primary" onClick={() => setOpen('new')}><Plus size={16} />Add Expense</button>}</div></TripHeader>
+      <p className="text-sm text-muted">{inr(total)} spent of {inr(trip.budget)} budget by {people.length} travellers</p>
       <div className="grid grid-cols-4 gap-5">{cards.map(([l, v]) => <div key={l} className="card p-5"><p className="text-sm text-muted">{l}</p><p className="text-2xl font-bold">{v}</p></div>)}</div>
       {showSettle && (
         <div className="card border-brand-400 bg-brand-100 p-5"><p className="mb-2 font-semibold">Suggested payments</p>
@@ -41,11 +37,12 @@ export default function Expenses() {
             <div key={e.id} className="card flex items-center justify-between p-4">
               <div><p className="font-semibold">{e.title}</p>
                 <p className="text-sm text-muted">{e.category} · Paid by {name(e.paidBy)} · {e.date}</p>
-                <p className="text-xs text-muted">Split between {e.split.map(name).join(', ')} · {inr(e.amount / e.split.length)} each</p></div>
+                <p className="text-xs text-muted">Split between {e.split.map(name).join(', ')} · about {inr(e.amount / e.split.length)} each</p></div>
               <div className="flex items-center gap-3"><b>{inr(e.amount)}</b>
-                <button aria-label="Delete expense" className="text-muted hover:text-bad" onClick={() => { if (confirm(`Delete "${e.title}"?`)) setList(l => l.filter(x => x.id !== e.id)) }}><Trash2 size={16} /></button></div>
+                {canEdit && (trip.role === 'Owner' || e.paidBy === user?.id) && <><button aria-label="Edit expense" className="text-muted hover:text-brand-500" onClick={() => setOpen(e)}><Pencil size={16} /></button>
+                  <button aria-label="Delete expense" className="text-muted hover:text-bad" onClick={() => confirm(`Delete "${e.title}"?`) && mutate(() => deleteExpense(e.id))}><Trash2 size={16} /></button></>}</div>
             </div>))}
-          {shown.length === 0 && <div className="card p-8 text-center text-muted">No expenses in this category yet.</div>}
+          {shown.length === 0 && <div className="card p-8 text-center text-muted">No expenses here yet.</div>}
         </section>
         <aside className="card h-fit p-5"><p className="mb-3 font-semibold">Group balances</p>
           {bal.map(b => (
@@ -54,34 +51,36 @@ export default function Expenses() {
               <b className={b.net > 0.5 ? 'text-ok' : b.net < -0.5 ? 'text-bad' : 'text-muted'}>{b.net > 0 ? '+' : ''}{inr(b.net)}</b>
             </div>))}</aside>
       </div>
-      {open && <AddExpense trip={trip} onClose={() => setOpen(false)} onSave={e => { setList(l => [e, ...l]); setOpen(false) }} />}
+      {open && <AddExpense people={people} me={user?.id ?? ''} initial={open === 'new' ? undefined : open} onClose={() => setOpen(null)}
+        onSave={async e => { if (await mutate(() => open === 'new' ? addExpense(trip.id, e) : updateExpense(open.id, e))) setOpen(null) }} />}
     </div>
   )
 }
-function AddExpense({ trip, onClose, onSave }: { trip: Trip; onClose: () => void; onSave: (e: Expense) => void }) {
-  const [f, setF] = useState({ title: '', amount: '', category: 'Food', paidBy: ME })
-  const [split, setSplit] = useState<string[]>(trip.members.map(m => m.id)); const [err, setErr] = useState('')
-  const submit = () => {
+function AddExpense({ people, me, initial, onClose, onSave }: { people: Member[]; me: string; initial?: Expense; onClose: () => void; onSave: (e: { title: string; amount: number; category: string; paidBy: string; split: string[] }) => Promise<void> }) {
+  const [f, setF] = useState({ title: initial?.title ?? '', amount: initial ? String(initial.amount) : '', category: initial?.category ?? 'Food', paidBy: initial?.paidBy ?? me })
+  const [split, setSplit] = useState<string[]>(initial ? initial.split : people.map(m => m.id)); const [err, setErr] = useState(''); const [busy, setBusy] = useState(false)
+  const submit = async () => {
     const amount = Number(f.amount)
     if (!f.title.trim()) return setErr('Enter an expense name.')
     if (!(amount > 0)) return setErr('Enter an amount greater than zero.')
     if (split.length === 0) return setErr('Choose at least one person to split with.')
-    onSave({ id: crypto.randomUUID(), title: f.title.trim(), amount, category: f.category, paidBy: f.paidBy, date: new Date().toISOString().slice(0, 10), split })
+    setBusy(true); await onSave({ title: f.title.trim(), amount, category: f.category, paidBy: f.paidBy, split }); setBusy(false)
   }
   return (
     <div className="fixed inset-0 z-20 grid place-items-center bg-ink/40">
       <div className="card w-[460px] space-y-3 p-6">
-        <div className="flex justify-between"><h2 className="text-lg font-semibold">Add expense</h2><button aria-label="Close" onClick={onClose}><X size={18} /></button></div>
+        <div className="flex justify-between"><h2 className="text-lg font-semibold">{initial ? 'Edit expense' : 'Add expense'}</h2><button aria-label="Close" onClick={onClose}><X size={18} /></button></div>
         <input className="input" placeholder="Expense name" value={f.title} onChange={e => setF({ ...f, title: e.target.value })} />
         <input className="input" type="number" placeholder="Amount (₹)" value={f.amount} onChange={e => setF({ ...f, amount: e.target.value })} />
         <div className="grid grid-cols-2 gap-3">
           <select className="input" value={f.category} onChange={e => setF({ ...f, category: e.target.value })}>{CATS.map(c => <option key={c}>{c}</option>)}</select>
-          <select className="input" value={f.paidBy} onChange={e => setF({ ...f, paidBy: e.target.value })}>{trip.members.map(m => <option key={m.id} value={m.id}>Paid by {m.name}</option>)}</select></div>
-        <div className="flex flex-wrap gap-3 text-sm">{trip.members.map(m => (
+          <select className="input" value={f.paidBy} onChange={e => setF({ ...f, paidBy: e.target.value })}>{people.map(m => <option key={m.id} value={m.id}>Paid by {m.name}</option>)}</select></div>
+        <p className="text-xs text-muted">Split equally between:</p>
+        <div className="flex flex-wrap gap-3 text-sm">{people.map(m => (
           <label key={m.id} className="flex items-center gap-1.5"><input type="checkbox" checked={split.includes(m.id)}
             onChange={() => setSplit(s => s.includes(m.id) ? s.filter(x => x !== m.id) : [...s, m.id])} />{m.name}</label>))}</div>
         {err && <p className="text-sm text-bad">{err}</p>}
-        <div className="flex justify-end gap-2"><button className="btn-ghost" onClick={onClose}>Cancel</button><button className="btn-primary" onClick={submit}>Save expense</button></div>
+        <div className="flex justify-end gap-2"><button className="btn-ghost" onClick={onClose}>Cancel</button><button className="btn-primary" disabled={busy} onClick={submit}>Save expense</button></div>
       </div>
     </div>
   )

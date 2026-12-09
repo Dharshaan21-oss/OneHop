@@ -14,10 +14,10 @@ export default function Explore() {
   const [all, setAll] = useState<Destination[]>([])
   const [q, setQ] = useState(''); const [cat, setCat] = useState('All'); const [sort, setSort] = useState<keyof typeof sorts>('popular')
   const { saved, toggleSaved } = useApp(); const favs = new Set(saved)
-  useEffect(() => { listDestinations().then(setAll) }, [])
+  useEffect(() => { listDestinations().then(setAll).catch(() => setAll([])) }, [])
   const shown = useMemo(() => all
     .filter(d => (cat === 'All' || d.category === cat) && `${d.name} ${d.country}`.toLowerCase().includes(q.toLowerCase()))
-    .sort((a, b) => sort === 'popular' ? b.popularity - a.popularity : sort === 'rating' ? b.rating - a.rating : a.budget - b.budget), [all, q, cat, sort])
+    .sort((a, b) => sort === 'popular' ? b.popularity - a.popularity : sort === 'rating' ? (b.rating ?? 0) - (a.rating ?? 0) : a.budget - b.budget), [all, q, cat, sort])
   const toggle = toggleSaved
   return (
     <div className="space-y-6">
@@ -39,7 +39,7 @@ export default function Explore() {
                 <Heart size={17} className={favs.has(d.id) ? 'fill-bad text-bad' : 'text-muted'} /></button></div>
             <div className="space-y-2 p-4">
               <div className="flex justify-between"><div><p className="font-semibold">{d.name}</p><p className="text-sm text-muted">{d.country}</p></div>
-                <span className="flex items-center gap-1 text-sm"><Star size={14} className="fill-warn text-warn" />{d.rating}</span></div>
+                {d.rating ? <span className="flex items-center gap-1 text-sm"><Star size={14} className="fill-warn text-warn" />{d.rating}</span> : <span className="text-xs text-muted">No ratings yet</span>}</div>
               <p className="text-sm text-muted">{d.desc}</p>
               <p className="text-sm">From <b>{inr(d.budget)}</b> per person</p>
               <Link href={`/destinations/${d.id}`} className="btn-ghost w-full">View Details</Link>
