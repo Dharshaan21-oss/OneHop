@@ -1,8 +1,10 @@
-export type Destination = { id: string; name: string; country: string; category: string; rating: number; budget: number; popularity: number; desc: string; img: string }
-export type Member = { id: string; name: string; role: 'Owner' | 'Editor' | 'Viewer'; email?: string; status?: 'Accepted' | 'Pending' }
+export type Destination = { id: string; uuid: string; name: string; country: string; category: string; rating: number | null; budget: number; popularity: number; desc: string; img: string; lat: number | null; lng: number | null }
+export type Role = 'Owner' | 'Editor' | 'Viewer'
+export type Member = { id: string; rowId: string; name: string; role: Role; email?: string; status?: 'Accepted' | 'Pending' | 'Declined' | 'Removed' }
 export type Expense = { id: string; title: string; category: string; amount: number; paidBy: string; date: string; split: string[] }
-export type Activity = { id: string; day: number; title: string; location: string; start: string; end: string; cost: number; category: string }
+export type Activity = { id: string; day: number; title: string; location: string; start: string; end: string; cost: number; category: string; lat: number | null; lng: number | null }
 export type TripStatus = 'Upcoming' | 'Ongoing' | 'Completed' | 'Cancelled'
-export type Trip = { id: string; name: string; destination: string; dates: string; img: string; budget: number; status: TripStatus; members: Member[]; expenses: Expense[]; activities: Activity[]; bookings: Booking[] }
-export type Booking = { id: string; title: string; category: string; provider: string; ref: string; amount: number; date: string; status: 'Confirmed' | 'Pending' | 'Cancelled'; url: string }
+export type Booking = { id: string; title: string; category: string; provider: string; ref: string; amount: number; date: string; status: 'Confirmed' | 'Pending' | 'Cancelled' | 'Completed'; url: string }
+export type Trip = { id: string; name: string; destination: string; destinationId: string | null; dates: string; start: string; end: string; img: string; budget: number; status: TripStatus; role: Role; memberCount: number; members: Member[]; expenses: Expense[]; activities: Activity[]; bookings: Booking[] }
 export type Note = { id: string; cat: 'Trips' | 'Invitations' | 'Expenses' | 'Bookings' | 'System'; title: string; desc: string; time: string; read: boolean; href: string }
+export type User = { id: string; name: string; email: string; phone: string; country: string; bio: string; verified: boolean }

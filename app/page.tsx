@@ -1,8 +1,8 @@
 import Link from 'next/link'
-import { Map, CalendarDays, Users, Wallet, Sparkles, Ticket, Star } from 'lucide-react'
+import { Map, CalendarDays, Users, Wallet, Sparkles, Ticket } from 'lucide-react'
 import { Logo } from '@/components/ui/Logo'
 import { Img } from '@/components/ui/Img'
-import { destinations } from '@/data/mock-data/destinations'
+import { PopularDestinations } from '@/components/destinations/PopularDestinations'
 const features = [
   [CalendarDays, 'Day-by-day itinerary', 'Drag activities into days and see timings and costs at a glance.'],
   [Sparkles, 'Recommendations', 'Places matched to your interests, budget and saved spots.'],
@@ -35,17 +35,7 @@ export default function Landing() {
       </section>
       <section className="mx-auto max-w-[1200px] px-8 py-16">
         <h2 className="mb-6 text-2xl font-bold">Popular destinations</h2>
-        <div className="grid grid-cols-3 gap-6">
-          {destinations.slice(0, 3).map(d => (
-            <Link key={d.id} href="/explore" className="card overflow-hidden transition-shadow hover:shadow-lg">
-              <Img src={d.img} alt={d.name} className="h-48 w-full" />
-              <div className="flex items-center justify-between p-4">
-                <div><p className="font-semibold">{d.name}</p><p className="text-sm text-muted">{d.country}</p></div>
-                <span className="flex items-center gap-1 text-sm"><Star size={14} className="fill-warn text-warn" />{d.rating}</span>
-              </div>
-            </Link>
-          ))}
-        </div>
+        <PopularDestinations />
       </section>
       <section id="features" className="bg-white py-16">
         <div className="mx-auto max-w-[1200px] px-8">

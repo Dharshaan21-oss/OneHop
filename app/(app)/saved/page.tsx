@@ -17,7 +17,7 @@ export default function Saved() {
       {shown.length === 0 && <div className="card p-10 text-center"><p className="font-semibold">No saved places yet</p><p className="mb-4 text-sm text-muted">Tap the heart on any destination to save it here.</p><Link href="/explore" className="btn-primary">Explore destinations</Link></div>}
       <div className={grid ? 'grid grid-cols-3 gap-6' : 'space-y-3'}>{shown.map(d => (
         <div key={d.id} className={`card overflow-hidden ${grid ? '' : 'flex'}`}><Img src={d.img} alt={d.name} className={grid ? 'h-44 w-full' : 'h-28 w-40'} />
-          <div className="flex-1 space-y-1 p-4"><p className="font-semibold">{d.name}, {d.country}</p><p className="text-sm text-muted">{d.category} · ★ {d.rating}</p><p className="text-sm text-muted">{d.desc}</p>
+          <div className="flex-1 space-y-1 p-4"><p className="font-semibold">{d.name}, {d.country}</p><p className="text-sm text-muted">{d.category}{d.rating ? ` · ★ ${d.rating}` : ''}</p><p className="text-sm text-muted">{d.desc}</p>
             <button className="btn-ghost mt-2" onClick={() => toggleSaved(d.id)}><Heart size={15} className="fill-bad text-bad" />Remove</button></div></div>))}</div>
     </div>
   )
