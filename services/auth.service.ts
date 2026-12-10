@@ -1,4 +1,4 @@
-import { API_BASE_URL, api, json, setAccessToken } from './api-client'
+import { API_BASE_URL, api, json, setAccessToken, refreshSession } from './api-client'
 import type { User } from '@/types'
 
 type ApiUser = { id: string; full_name: string; email: string; phone: string | null; country: string | null; bio: string | null; is_email_verified: boolean }
@@ -14,11 +14,11 @@ export async function signup(name: string, email: string, password: string): Pro
 }
 /** On page load: if the HttpOnly cookie is still valid we get a fresh session without asking for a password. */
 export async function restoreSession(): Promise<User | null> {
-  try {
-    const r = await api<{ access_token: string; user: ApiUser }>('/auth/refresh', { method: 'POST' }, false)
-    setAccessToken(r.access_token)
-    return mapUser(r.user)
-  } catch { return null }
+  const result = await refreshSession<ApiUser>()
+
+  if (!result) return null
+
+  return mapUser(result.user)
 }
 export async function logout(): Promise<void> {
   try { await api('/auth/logout', { method: 'POST' }, false) } finally { setAccessToken(null) }
