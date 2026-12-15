@@ -188,3 +188,32 @@ def test_delete_trip_cascades(client, make_user):
     client.post(f"/api/trips/{t['id']}/itinerary", json={"day_number": 1, "title": "x"}, headers=a)
     assert client.delete(f"/api/trips/{t['id']}", headers=a).status_code == 204
     assert client.get("/api/trips", headers=a).json() == []
+
+
+def test_users_cannot_escalate_to_owner_role(client, make_user):
+    owner, _ = make_user("Asha")
+    member, _ = make_user("Bala")
+    t = mk_trip(client, owner)
+
+    invite = client.post(
+        f"/api/trips/{t['id']}/members/invite",
+        json={"email": "bala@example.com", "role": "owner"},
+        headers=owner,
+    )
+    assert invite.status_code == 422
+
+    m = add_member(client, owner, member, "bala@example.com", t["id"], "editor")
+
+    escalation = client.patch(
+        f"/api/trips/{t['id']}/members/{m['id']}",
+        json={"role": "owner"},
+        headers=owner,
+    )
+    assert escalation.status_code == 422
+
+    members = client.get(
+        f"/api/trips/{t['id']}/members",
+        headers=owner,
+    ).json()
+    member_row = next(x for x in members if x["id"] == m["id"])
+    assert member_row["role"] == "editor"

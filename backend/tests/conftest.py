@@ -2,7 +2,7 @@ import os
 import pathlib
 
 # Must run BEFORE the app is imported. Tests only ever touch a database whose name ends in "_test".
-_env = pathlib.Path(".env")
+_env = pathlib.Path("backend/.env")
 if "POSTGRES_PASSWORD" not in os.environ and not (_env.exists() and "POSTGRES_PASSWORD" in _env.read_text()):
     os.environ["POSTGRES_PASSWORD"] = "test_pw_local"  # only when you have not configured one yourself
 os.environ["POSTGRES_DB"] = os.environ.get("ONEHOP_TEST_DB", "onehop_test")  # e.g. onehop_meta_test = test DB with migration 0002 applied
