@@ -38,6 +38,7 @@ class TripCreate(BaseModel):
 class TripPatch(BaseModel):
     name: str | None = Field(default=None, min_length=1, max_length=180)
     destination_name: str | None = Field(default=None, min_length=1, max_length=180)
+    destination_id: uuid.UUID | None = None
     destination_country: str | None = None
     cover_image_url: str | None = None
     start_date: date | None = None

@@ -5,7 +5,7 @@ import { useEffect, useState } from 'react'
 import { ArrowLeft, Heart } from 'lucide-react'
 import { Img } from '@/components/ui/Img'
 import { getDestination } from '@/services/destination.service'
-import { addActivity } from '@/services/trip.service'
+import { addActivity, updateTrip } from '@/services/trip.service'
 import { useApp } from '@/providers/AppProvider'
 import { inr } from '@/lib/expenses'
 import type { Destination } from '@/types'
@@ -17,10 +17,33 @@ export default function DestinationPage() {
   if (!d) return <div className="card p-10 text-center"><p className="mb-4 font-semibold">Destination not found</p><Link href="/explore" className="btn-primary">Back to Explore</Link></div>
   const editable = trips.filter(t => t.role !== 'Viewer' && t.status !== 'Cancelled')
   const addToTrip = async () => {
-    const t = editable.find(x => x.id === tid); if (!t) return setMsg('Choose a trip first.')
-    const ok = await mutate(t.id, () => addActivity(t.id, { day: 1, title: `Visit ${d.name}`, location: d.country, start: '10:00', end: '12:00', cost: 0, category: 'Sightseeing', lat: d.lat, lng: d.lng }))
-    setMsg(ok ? `Added to ${t.name}.` : '')
+  const t = editable.find(x => x.id === tid)
+  if (!t) return setMsg('Choose a trip first.')
+
+  if (t.destinationId && t.destinationId !== d.uuid) {
+    return setMsg(`This trip is already linked to ${t.destination}. Change its destination first.`)
   }
+
+  const ok = await mutate(t.id, async () => {
+    if (!t.destinationId) {
+      await updateTrip(t.id, { destinationId: d.uuid })
+    }
+
+    await addActivity(t.id, {
+      day: 1,
+      title: `Visit ${d.name}`,
+      location: d.country,
+      start: '10:00',
+      end: '12:00',
+      cost: 0,
+      category: 'Sightseeing',
+      lat: d.lat,
+      lng: d.lng,
+    })
+  })
+
+  setMsg(ok ? `Added to ${t.name}.` : '')
+}
   return (
     <div className="space-y-6"><Link href="/explore" className="btn-ghost w-fit"><ArrowLeft size={16} />Back to Explore</Link>
       <Img src={d.img} alt={d.name} className="h-72 w-full rounded-2xl" />

@@ -85,6 +85,18 @@ def update_trip(db: Session, user: User, trip_id: uuid.UUID, data: TripPatch) ->
         if member.role != "owner":
             raise Forbidden("Only the owner can cancel or re-open a trip.")
         trip.status = changes.pop("status")
+
+    if "destination_id" in changes and changes["destination_id"] is not None:
+        destination = resolve_destination(db, str(changes["destination_id"]))
+
+        changes["destination_name"] = destination.name
+
+        if "destination_country" not in changes:
+            changes["destination_country"] = destination.country
+
+        if "cover_image_url" not in changes:
+            changes["cover_image_url"] = destination.image_url
+
     for k, v in changes.items():
         if v is None and k in ("name", "destination_name", "start_date", "end_date", "total_budget"):
             raise ValidationFailed(f"{k} cannot be empty.")

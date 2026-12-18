@@ -29,13 +29,58 @@ def test_status_follows_dates_and_filter(client, make_user):
         assert [t["name"] for t in res] == [name]
 
 
-def test_update_and_cancel(client, make_user):
+def test_update_and_cancel(client, make_user, seed_destinations):
     h, _ = make_user("Asha")
     t = mk_trip(client, h)
-    r = client.patch(f"/api/trips/{t['id']}", json={"name": "Goa 2.0", "total_budget": 55000}, headers=h)
-    assert r.status_code == 200 and r.json()["name"] == "Goa 2.0" and r.json()["total_budget"] == 55000
-    assert client.patch(f"/api/trips/{t['id']}", json={"status": "cancelled"}, headers=h).json()["status"] == "cancelled"
-    assert len(client.get("/api/trips?status=cancelled", headers=h).json()) == 1
+
+    r = client.patch(
+        f"/api/trips/{t['id']}",
+        json={"name": "Goa 2.0", "total_budget": 55000},
+        headers=h,
+    )
+    assert r.status_code == 200
+    assert r.json()["name"] == "Goa 2.0"
+    assert r.json()["total_budget"] == 55000
+
+    # Link a seeded destination to the trip.
+    destination = client.get("/api/destinations/ooty").json()
+    linked = client.patch(
+        f"/api/trips/{t['id']}",
+        json={"destination_id": destination["id"]},
+        headers=h,
+    )
+    assert linked.status_code == 200
+    assert linked.json()["destination_id"] == destination["id"]
+    assert linked.json()["destination_name"] == destination["name"]
+    assert linked.json()["destination_country"] == destination["country"]
+    assert linked.json()["cover_image_url"] == destination["image_url"]
+
+    # An invalid destination must be rejected.
+    invalid = client.patch(
+        f"/api/trips/{t['id']}",
+        json={"destination_id": "00000000-0000-0000-0000-000000000000"},
+        headers=h,
+    )
+    assert invalid.status_code == 404
+
+    # Existing destination remains unchanged when omitted.
+    unchanged = client.patch(
+        f"/api/trips/{t['id']}",
+        json={"total_budget": 60000},
+        headers=h,
+    )
+    assert unchanged.status_code == 200
+    assert unchanged.json()["destination_id"] == destination["id"]
+
+    assert client.patch(
+        f"/api/trips/{t['id']}",
+        json={"status": "cancelled"},
+        headers=h,
+    ).json()["status"] == "cancelled"
+
+    assert len(client.get(
+        "/api/trips?status=cancelled", headers=h
+    ).json()) == 1
 
 
 def test_stranger_cannot_see_or_touch_trip(client, make_user):

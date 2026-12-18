@@ -76,9 +76,30 @@ export const listInvitations = () => api<Invitation[]>('/invitations')
 export const respondInvitation = (id: string, accept: boolean) => api(`/invitations/${id}/${accept ? 'accept' : 'decline'}`, { method: 'POST' })
 
 // ---- edits ----
-export type TripEdit = { name?: string; destinationName?: string; start?: string; end?: string; budget?: number; description?: string; status?: 'cancelled' | 'upcoming' }
-export const updateTrip = (id: string, t: TripEdit) => api(`/trips/${id}`, { method: 'PATCH', body: json({ name: t.name, destination_name: t.destinationName, start_date: t.start,
-  end_date: t.end, total_budget: t.budget, description: t.description, status: t.status }) })
+export type TripEdit = {
+  name?: string
+  destinationName?: string
+  destinationId?: string | null
+  start?: string
+  end?: string
+  budget?: number
+  description?: string
+  status?: 'cancelled' | 'upcoming'
+}
+export const updateTrip = (id: string, t: TripEdit) =>
+  api(`/trips/${id}`, {
+    method: 'PATCH',
+    body: json({
+      name: t.name,
+      destination_name: t.destinationName,
+      destination_id: t.destinationId,
+      start_date: t.start,
+      end_date: t.end,
+      total_budget: t.budget,
+      description: t.description,
+      status: t.status,
+    }),
+  })
 export const updateActivity = (id: string, a: Partial<NewActivity>) => api(`/itinerary/${id}`, { method: 'PATCH', body: json({ day_number: a.day, title: a.title, location_name: a.location,
   start_time: a.start || null, end_time: a.end || null, estimated_cost: a.cost, category: a.category }) })
 export const updateExpense = (id: string, e: { title: string; amount: number; category: string; paidBy: string; split: string[] }) =>
